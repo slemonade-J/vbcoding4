@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>內部專屬點餐系統</title>
+    <!-- 引入字體與 Icon -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- 本地端 Scripts -->
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+
+    <!-- 引入 Google API 相關 Script -->
+    <script src="https://accounts.google.com/gsi/client" async defer onload="gisLoaded()"></script>
+    <script src="https://apis.google.com/js/api.js" async defer onload="gapiLoaded()"></script>
+</head>
+
+<body>
+
+    <!-- 頂部導覽列 -->
+    <nav id="navbar" class="hidden">
+        <div class="nav-brand">
+            <span class="material-icons">restaurant_menu</span>
+            內部點餐
+        </div>
+        <div class="nav-links">
+            <a href="#" id="nav-home" class="active">團單列表</a>
+            <a href="#" id="nav-launcher" class="hidden">開團管理</a>
+            <a href="#" id="nav-admin" class="hidden">系統後台</a>
+        </div>
+        <div class="user-profile">
+            <span id="user-nickname"></span>
+            <button id="btn-logout" class="btn btn-text">登出</button>
+        </div>
+    </nav>
+
+    <!-- 主要內容區 -->
+    <main id="app-container">
+
+        <!-- 登入頁面 -->
+        <section id="page-login" class="page active">
+            <div class="login-card glass-panel">
+                <span class="material-icons splash-icon">lunch_dining</span>
+                <h1>歡迎來到點餐系統</h1>
+                <p>請使用公司內部 Google 帳號授權登入</p>
+                <button id="btn-authorize" class="btn btn-primary btn-large">
+                    <span class="material-icons">g_translate</span> 授權並登入 Google 試算表
+                </button>
+            </div>
+        </section>
+
+        <!-- 設定暱稱頁面 (首次登入) -->
+        <section id="page-nickname" class="page hidden">
+            <div class="login-card glass-panel">
+                <h2>哈囉！第一次見面</h2>
+                <p>請為自己設定一個響亮的暱稱 (不可重複)</p>
+                <div class="input-group">
+                    <input type="text" id="input-nickname" placeholder="例如：大胃王阿明" required>
+                </div>
+                <button id="btn-save-nickname" class="btn btn-primary btn-large">開始點餐</button>
+            </div>
+        </section>
+
+        <!-- 首頁 (顯示今日開團單) -->
+        <section id="page-home" class="page hidden fade-in">
+            <div class="page-header">
+                <h2>今日正在進行的開團單</h2>
+            </div>
+            <!-- 開團單列表 -->
+            <div id="group-orders-list" class="card-grid">
+                <!-- JS 動態生成 Group Order Cards -->
+            </div>
+        </section>
+
+        <!-- 點餐詳細頁面 (進入特定團單) -->
+        <section id="page-order-detail" class="page hidden fade-in">
+            <button class="btn btn-icon-text" id="btn-back-home">
+                <span class="material-icons">arrow_back</span> 返回列表
+            </button>
+
+            <div class="order-detail-hero" id="order-detail-header">
+                <!-- JS 動態寫入餐廳名稱與截止時間 -->
+            </div>
+
+            <!-- 熱門餐點 Top 5 (此階段先隱藏) -->
+            <div class="section-title hidden">
+                <span class="material-icons">local_fire_department</span> 本團熱門 Top 5
+            </div>
+            <div id="hot-items-list" class="hot-list-horizontal hidden">
+                <!-- JS 動態生成 -->
+            </div>
+
+            <!-- 完整菜單 -->
+            <div class="section-title">
+                <span class="material-icons">menu_book</span> 完整菜單
+            </div>
+            <div id="menu-items-list" class="menu-list-grid">
+                <!-- JS 動態生成 -->
+            </div>
+        </section>
+
+        <!-- 團單管理 (開團者用) -->
+        <section id="page-launcher" class="page hidden fade-in">
+            <!-- 列表畫面 -->
+            <div id="launcher-main-view">
+                <div class="page-header flex-between">
+                    <h2>開團管理</h2>
+                    <button id="btn-new-group-order" class="btn btn-primary">
+                        <span class="material-icons">add</span> 發起新團單
+                    </button>
+                </div>
+                <!-- 標籤切換 Active / Past (可選，或直接清單顯示) -->
+                <div id="launcher-orders-list" class="list-view">
+                    <!-- JS 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 單一團單詳情與統計畫面 -->
+            <div id="launcher-order-detail" class="hidden">
+                <button class="btn btn-icon-text" id="btn-launcher-back">
+                    <span class="material-icons">arrow_back</span> 返回管理列表
+                </button>
+                <div class="flex-between" style="margin-top: 16px; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
+                    <h3 id="launcher-detail-title">團單明細</h3>
+                    <div style="display:flex; gap: 8px;" id="launcher-detail-actions">
+                        <button id="btn-launcher-close-order" class="btn btn-primary"><span class="material-icons">check_circle</span> 提前結單</button>
+                        <button id="btn-launcher-cancel-order" class="btn btn-danger"><span class="material-icons">cancel</span> 取消此團</button>
+                    </div>
+                </div>
+
+                <div class="section-title"><span class="material-icons">summarize</span> 餐點統計 (供點餐用)</div>
+                <div id="launcher-stats-list" class="list-view" style="margin-bottom:24px;">
+                    <!-- JS 動態生成 -->
+                </div>
+
+                <div class="section-title"><span class="material-icons">people</span> 各人明細 (供收費與發餐用)</div>
+                <div id="launcher-users-list" class="list-view">
+                    <!-- JS 動態生成 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 系統後台 (管理者用) -->
+        <section id="page-admin" class="page hidden fade-in">
+            <div class="page-header">
+                <h2>系統後台</h2>
+            </div>
+            
+            <div class="admin-tabs">
+                <button class="admin-tab active" data-tab="admin-tab-restaurants">餐廳管理</button>
+                <button class="admin-tab" data-tab="admin-tab-menus">餐點管理</button>
+                <button class="admin-tab" data-tab="admin-tab-history">歷史團單</button>
+            </div>
+
+            <!-- 餐廳管理 -->
+            <div id="admin-tab-restaurants" class="admin-tab-content">
+                <div class="flex-between" style="margin-bottom: 16px;">
+                    <h3>餐廳列表</h3>
+                    <button id="btn-admin-add-restaurant" class="btn btn-primary"><span class="material-icons">add</span> 新增餐廳</button>
+                </div>
+                <div id="admin-restaurants-list" class="list-view">
+                    <!-- JS 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 餐點管理 -->
+            <div id="admin-tab-menus" class="admin-tab-content hidden">
+                <div class="form-section">
+                    <label>選擇要維護的餐廳</label>
+                    <select id="admin-menu-rest-select" class="form-select">
+                        <option value="">請選擇餐廳</option>
+                    </select>
+                </div>
+                <div class="flex-between" style="margin-bottom: 16px;">
+                    <h3>餐點列表</h3>
+                    <button id="btn-admin-add-menu" class="btn btn-primary hidden"><span class="material-icons">add</span> 新增餐點</button>
+                </div>
+                <div id="admin-menus-list" class="list-view">
+                    <div class="admin-list-item"><p>請先選擇上方的餐廳以載入餐點</p></div>
+                </div>
+            </div>
+
+            <!-- 歷史團單 -->
+            <div id="admin-tab-history" class="admin-tab-content hidden">
+                <h3>已結單歷史紀錄</h3>
+                <div id="admin-history-list" class="list-view">
+                    <!-- JS 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 歷史團單明細(獨立檢視畫面) -->
+            <div id="admin-history-detail" class="hidden">
+                <button class="btn btn-icon-text" id="btn-admin-back-history">
+                    <span class="material-icons">arrow_back</span> 返回歷史清單
+                </button>
+                <div class="flex-between" style="margin-top: 16px; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
+                    <h3 id="admin-detail-title">團單明細</h3>
+                    <div style="display:flex; gap: 8px;" id="admin-detail-actions">
+                        <button id="btn-admin-copy-order" class="btn btn-primary"><span class="material-icons">content_copy</span> 複製對帳單</button>
+                        <button id="btn-admin-delete-order" class="btn btn-danger"><span class="material-icons">inventory_2</span> 封存此單</button>
+                    </div>
+                </div>
+                <div id="admin-history-users" class="list-view">
+                    <!-- JS 動態生成 -->
+                </div>
+            </div>
+            
+        </section>
+
+    <!-- 管理者 Modal: 新增餐廳 -->
+    <div id="admin-restaurant-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新增餐廳</h3>
+                <button class="icon-btn" id="btn-close-restaurant-modal"><span class="material-icons">close</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-section">
+                    <label>餐廳名稱</label>
+                    <input type="text" id="admin-rest-name" placeholder="例如：麥當勞">
+                </div>
+                <div class="form-section">
+                    <label>餐廳備註或電話 (選填)</label>
+                    <input type="text" id="admin-rest-note" placeholder="可輸入外送規定或電話">
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content: flex-end;">
+                <button id="btn-save-restaurant" class="btn btn-primary">儲存餐廳</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 管理者 Modal: 新增餐點 -->
+    <div id="admin-menu-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新增餐點</h3>
+                <button class="icon-btn" id="btn-close-menu-modal"><span class="material-icons">close</span></button>
+            </div>
+            <div class="modal-body" style="max-height: 50vh; overflow-y: auto;">
+                <div class="form-section">
+                    <label>餐點名稱</label>
+                    <input type="text" id="admin-menu-name" placeholder="例如：大麥克套餐">
+                </div>
+                <div class="form-section">
+                    <label>預設價格</label>
+                    <input type="number" id="admin-menu-price" value="0" min="0" class="num-input">
+                </div>
+                <!-- 簡單的以逗號分隔作為客製選項和加料 -->
+                <div class="form-section">
+                    <label>客製化選項 (單選)</label>
+                    <input type="text" id="admin-menu-custom" placeholder="請以逗號區隔，例如：大,中,小">
+                    <span style="font-size:0.8rem; color:#757575;">點餐時使用者只能選一個</span>
+                </div>
+                <div class="form-section">
+                    <label>額外加料 (複選，包含價格)</label>
+                    <input type="text" id="admin-menu-add" placeholder="例如：加蛋+15,起司+10">
+                    <span style="font-size:0.8rem; color:#757575;">請以逗號區隔，若要設定價格請加上 +數字</span>
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content: flex-end;">
+                <button id="btn-save-menu" class="btn btn-primary">儲存餐點</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 開團者: 新增團單 Modal -->
+    <div id="launcher-order-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>發起新團單</h3>
+                <button class="icon-btn" id="btn-close-launcher-modal"><span class="material-icons">close</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-section">
+                    <label>選擇餐廳</label>
+                    <select id="launcher-rest-select" class="form-select" style="width:100%;">
+                        <option value="">正在載入餐廳...</option>
+                    </select>
+                </div>
+                <!-- 預設為當天，只需輸入時間 -->
+                <div class="form-section">
+                    <label>今日收單截止時間</label>
+                    <input type="time" id="launcher-deadline" required>
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content: flex-end;">
+                <button id="btn-save-launcher-order" class="btn btn-primary">建立團單</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 點餐 Modal -->
+    <div id="order-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-item-name">餐點名稱</h3>
+                <button class="icon-btn" id="btn-close-modal"><span class="material-icons">close</span></button>
+            </div>
+            <div class="modal-body">
+                <p id="modal-item-price" class="price-tag">$0</p>
+
+                <div class="form-section">
+                    <label>客製化選項 (若有)</label>
+                    <div id="modal-custom-options" class="options-container">
+                        <!-- JS 單選或多選 -->
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <label>額外加料 (可複選)</label>
+                    <div id="modal-addon-options" class="options-container">
+                        <!-- JS 複選 -->
+                    </div>
+                </div>
+
+                <div class="form-section flex-row">
+                    <label>數量</label>
+                    <input type="number" id="modal-quantity" value="1" min="1" class="num-input">
+                </div>
+
+                <div class="form-section">
+                    <label>主揪備註</label>
+                    <input type="text" id="modal-note" placeholder="有什麼想告訴開團者的嗎？">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span class="total-calc">總計: $<span id="modal-total-price">0</span></span>
+                <button id="btn-confirm-order" class="btn btn-primary">確認送單</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="global-loader" class="loader hidden">
+        <div class="spinner"></div>
+    </div>
+    <div id="toast" class="toast hidden">操作成功</div>
+
+</body>
+
+</html>
