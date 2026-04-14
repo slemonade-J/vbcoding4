@@ -115,6 +115,11 @@ function gisLoaded() {
                 throw (tokenResponse);
             }
             accessToken = tokenResponse.access_token;
+            // 寫入快取
+            const expiresIn = tokenResponse.expires_in || 3599;
+            localStorage.setItem('vb_access_token', accessToken);
+            localStorage.setItem('vb_token_expire', Date.now() + expiresIn * 1000);
+            
             handlePostLogin();
         },
     });
@@ -124,7 +129,21 @@ function gisLoaded() {
 
 function checkIfReady() {
     if (gapiInited && gisInited) {
-        // Init ok, buttons can be enabled.
+        // Init ok, 檢查快取
+        const savedToken = localStorage.getItem('vb_access_token');
+        const expireTime = localStorage.getItem('vb_token_expire');
+
+        if (savedToken && expireTime) {
+            if (Date.now() < parseInt(expireTime)) {
+                accessToken = savedToken;
+                gapi.client.setToken({ access_token: accessToken });
+                handlePostLogin(); // 快取有效，直接走登入後流程
+            } else {
+                // 快取已過期，清空
+                localStorage.removeItem('vb_access_token');
+                localStorage.removeItem('vb_token_expire');
+            }
+        }
     }
 }
 
@@ -134,14 +153,16 @@ function handleAuthClick() {
 }
 
 function handleSignoutClick() {
+    // 清空快取
+    localStorage.removeItem('vb_access_token');
+    localStorage.removeItem('vb_token_expire');
+
     if (accessToken) {
         google.accounts.oauth2.revoke(accessToken, () => {
-            accessToken = null;
-            currentUser = { email: null, nickname: null, role: "Member" };
-            DOM.navbar.classList.add('hidden');
-            pageSwitch('page-login');
-            showToast('已登出');
+            location.reload(); // 註銷完成後重整
         });
+    } else {
+        location.reload();
     }
 }
 
